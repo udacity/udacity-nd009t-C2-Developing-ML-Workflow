@@ -1,0 +1,45 @@
+{
+  "Comment": "Scones Unlimited bicycle/motorcycle image classifier. Replace account and function ARNs before deployment.",
+  "StartAt": "SerializeImage",
+  "States": {
+    "SerializeImage": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:${REGION}:${AWS_ACCOUNT_ID}:function:serializeImageData",
+      "Next": "ClassifyImage",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "ImageSerializationFailed"
+        }
+      ]
+    },
+    "ClassifyImage": {
+      "Type": "Task",
+      "InputPath": "$.body",
+      "Resource": "arn:aws:lambda:${REGION}:${AWS_ACCOUNT_ID}:function:classifyImage",
+      "Next": "FilterInferences",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "ClassificationFailed"
+        }
+      ]
+    },
+    "FilterInferences": {
+      "Type": "Task",
+      "InputPath": "$.body",
+      "Resource": "arn:aws:lambda:${REGION}:${AWS_ACCOUNT_ID}:function:filterInferences",
+      "End": true
+    },
+    "ImageSerializationFailed": {
+      "Type": "Fail",
+      "Error": "IMAGE_SERIALIZATION_FAILED",
+      "Cause": "The serialization Lambda could not read or encode the S3 image."
+    },
+    "ClassificationFailed": {
+      "Type": "Fail",
+      "Error": "CLASSIFICATION_FAILED",
+      "Cause": "The classifier Lambda could not invoke the SageMaker endpoint."
+    }
+  }
+}
